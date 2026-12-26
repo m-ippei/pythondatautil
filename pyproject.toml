@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pythondatautil"
-version = "0.0.25"
+version = "0.0.26"
 authors = [
   { name="Ippei Morita", email="ippei0923@gmail.com" },
 ]
@@ -13,9 +13,10 @@ readme = "README.md"
 requires-python = ">=3.9"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
+lincense = "MIT"
+lincense-files = ["LICENSE"]
 
 [project.urls]
 Homepage = "https://github.com/m-ippei/pythondatautil"
