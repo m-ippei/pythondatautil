@@ -3,7 +3,15 @@ from typing import Any
 
 import pytest
 
-from pythondatautil import ClipboardUnavailableError, read_clipboard, write_clipboard
+from pythondatautil import (
+    ClipboardUnavailableError,
+    read_clipboard_lines,
+    read_clipboard_rows,
+    read_clipboard_text,
+    write_clipboard_lines,
+    write_clipboard_rows,
+    write_clipboard_text,
+)
 from pythondatautil import clipboard as clipboard_module
 
 
@@ -14,31 +22,98 @@ def _fake_backend(
     return clipboard_module._Backend("fake", read, write)
 
 
-def test_read_clipboard_normalizes_newlines(
+def _install_storage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, str]:
+    storage = {"value": ""}
+
+    def read() -> str:
+        return storage["value"]
+
+    def write(text: str) -> None:
+        storage["value"] = text
+
+    backend = _fake_backend(read, write)
+    monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
+    return storage
+
+
+def test_read_clipboard_text_normalizes_newlines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     backend = _fake_backend(lambda: "a\r\nb\rc\n", lambda _: None)
     monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
-    assert read_clipboard() == "a\nb\nc\n"
+    assert read_clipboard_text() == "a\nb\nc\n"
 
 
-def test_write_clipboard_normalizes_newlines(
+def test_write_clipboard_text_normalizes_newlines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: list[str] = []
     backend = _fake_backend(lambda: "", captured.append)
     monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
-    write_clipboard("a\r\nb\rc")
+    write_clipboard_text("a\r\nb\rc")
     assert captured == ["a\nb\nc"]
 
 
-def test_write_clipboard_requires_str(
+def test_write_clipboard_text_requires_str(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    backend = _fake_backend(lambda: "", lambda _: None)
-    monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
+    storage = _install_storage(monkeypatch)
     with pytest.raises(TypeError):
-        write_clipboard(123)  # type: ignore[arg-type]
+        write_clipboard_text(123)  # type: ignore[arg-type]
+    assert storage["value"] == ""
+
+
+def test_clipboard_lines_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
+    storage = _install_storage(monkeypatch)
+    write_clipboard_lines(["a", "b"])
+    assert storage["value"] == "a\nb"
+    assert read_clipboard_lines() == ["a", "b"]
+
+
+def test_write_clipboard_lines_converts_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage = _install_storage(monkeypatch)
+    write_clipboard_lines([1, 2])
+    assert storage["value"] == "1\n2"
+
+
+def test_write_clipboard_lines_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    storage = _install_storage(monkeypatch)
+    write_clipboard_lines([])
+    assert storage["value"] == ""
+    assert read_clipboard_lines() == []
+
+
+def test_clipboard_rows_roundtrip(monkeypatch: pytest.MonkeyPatch) -> None:
+    storage = _install_storage(monkeypatch)
+    write_clipboard_rows([["a", "b"], ["1", "2"]])
+    assert storage["value"] == "a\tb\n1\t2"
+    assert read_clipboard_rows() == [["a", "b"], ["1", "2"]]
+
+
+def test_clipboard_rows_quotes_special_cells(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage = _install_storage(monkeypatch)
+    rows = [["a\tb", "c\nd"], ['quote"x', "plain"]]
+    write_clipboard_rows(rows)
+    assert read_clipboard_rows() == rows
+    assert storage["value"] != ""
+
+
+def test_read_clipboard_lines_crlf(monkeypatch: pytest.MonkeyPatch) -> None:
+    backend = _fake_backend(lambda: "a\r\nb\r\n", lambda _: None)
+    monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
+    assert read_clipboard_lines() == ["a", "b"]
+
+
+def test_read_clipboard_rows_crlf(monkeypatch: pytest.MonkeyPatch) -> None:
+    backend = _fake_backend(lambda: "a\tb\r\n1\t2\r\n", lambda _: None)
+    monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
+    assert read_clipboard_rows() == [["a", "b"], ["1", "2"]]
 
 
 def test_read_clipboard_oserror_wrapped(
@@ -50,7 +125,7 @@ def test_read_clipboard_oserror_wrapped(
     backend = _fake_backend(fail, lambda _: None)
     monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
     with pytest.raises(ClipboardUnavailableError):
-        read_clipboard()
+        read_clipboard_text()
 
 
 def test_write_clipboard_oserror_wrapped(
@@ -62,7 +137,7 @@ def test_write_clipboard_oserror_wrapped(
     backend = _fake_backend(lambda: "", fail)
     monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
     with pytest.raises(ClipboardUnavailableError):
-        write_clipboard("x")
+        write_clipboard_text("x")
 
 
 def test_clipboard_unavailable_propagated(
@@ -74,7 +149,7 @@ def test_clipboard_unavailable_propagated(
     backend = _fake_backend(unavailable, lambda _: None)
     monkeypatch.setattr(clipboard_module, "_resolve_backend", lambda: backend)
     with pytest.raises(ClipboardUnavailableError, match="no clipboard"):
-        read_clipboard()
+        read_clipboard_text()
 
 
 @pytest.mark.parametrize(

@@ -1,16 +1,35 @@
-"""出力先パスを解決するための内部ヘルパー。"""
+"""パス検証と出力先パス解決のための内部ヘルパー。"""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-from ._types import StrPath
-
 _TMP_NAME_PATTERN = re.compile(r"^tmp(\d+)(?:\..*)?$")
 
 
-def next_tmp_path(suffix: str = ".txt", directory: StrPath | None = None) -> Path:
+def require_path(value: object, name: str = "path") -> Path:
+    """pathlib.Path オブジェクトであることを検証して返す。
+
+    Args:
+        value: 検証対象の値。
+        name: エラーメッセージに表示する引数名。
+
+    Returns:
+        検証済みの Path。
+
+    Raises:
+        TypeError: Path オブジェクトではない場合。
+    """
+    if not isinstance(value, Path):
+        raise TypeError(
+            f"{name} には pathlib.Path を指定してください"
+            f'（例: Path(r"sample.txt")）: {type(value).__name__}'
+        )
+    return value
+
+
+def next_tmp_path(suffix: str = ".txt", directory: Path | None = None) -> Path:
     """カレントディレクトリの tmp<数字> を確認し、次の連番パスを返す。
 
     Args:
@@ -20,7 +39,7 @@ def next_tmp_path(suffix: str = ".txt", directory: StrPath | None = None) -> Pat
     Returns:
         まだ存在しない ``tmp<N><suffix>`` のパス。
     """
-    base = Path(".") if directory is None else Path(directory)
+    base = Path(".") if directory is None else require_path(directory, "directory")
     max_number = 0
     for entry in base.iterdir():
         match = _TMP_NAME_PATTERN.match(entry.name)
@@ -35,10 +54,10 @@ def next_tmp_path(suffix: str = ".txt", directory: StrPath | None = None) -> Pat
         number += 1
 
 
-def resolve_output_path(path: StrPath | None, suffix: str) -> Path:
+def resolve_output_path(path: Path | None, suffix: str) -> Path:
     """書き込み先のパスを解決する。
 
-    パスが未指定または空文字の場合は ``tmp<N><suffix>`` を生成する。
+    ``path`` が ``None`` の場合は ``tmp<N><suffix>`` を生成する。
     拡張子が無い場合は ``suffix`` を付与する。
 
     Args:
@@ -49,13 +68,14 @@ def resolve_output_path(path: StrPath | None, suffix: str) -> Path:
         解決済みの出力先パス。
 
     Raises:
+        TypeError: Path でも None でもない場合。
         IsADirectoryError: ディレクトリを指定した場合。
         FileNotFoundError: 指定した親ディレクトリが存在しない場合。
     """
-    if path is None or path == "":
+    if path is None:
         return next_tmp_path(suffix)
 
-    resolved = Path(path)
+    resolved = require_path(path)
 
     if resolved.is_dir():
         raise IsADirectoryError(f"ディレクトリには書き込めません: {resolved}")

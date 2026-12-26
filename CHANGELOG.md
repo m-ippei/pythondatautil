@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.0.0
+
+破壊的なAPI刷新。
+
+### 変更
+
+- ファイル読み込み関数を `Path` 必須に変更（`str` 指定時は `TypeError` で案内）
+- 関数名を入出力が分かる名前に変更
+  - `read_csv` → `read_csv_rows`
+  - `read_tsv` → `read_tsv_rows`
+  - `read_json` → `read_json_value`
+  - `read_clipboard` → `read_clipboard_text`
+  - `write_clipboard` → `write_clipboard_text`
+- `str_to_list` を `parse_lines_to_list` と `parse_tsv_text_to_rows` に分割
+- `write_lf` 系を復活し、改行指定オプションを廃止
+  - `write_list_lf` / `write_csv_lf` / `write_tsv_lf`
+  - `write_csv` / `write_tsv` のデフォルトはCRLF、`write_list` はOS改行
+- 書き込み関数の戻り値を `None` に統一（パス省略時はtmp連番に書き出し）
+- オプションを削減（`newline` / `lineterminator` / `delimiter` / `indent` / `ensure_ascii` 等を廃止）
+- クリップボードのリスト・表対応を追加
+  - `read_clipboard_lines` / `read_clipboard_rows`
+  - `write_clipboard_lines` / `write_clipboard_rows`
+
+### 削除
+
+- `read_text` / `write_text`
+- `read_pickle` / `write_pickle`
+- `read_auto` / `write_auto`
+- `write_dict` / `write_log`
+- `date_yyyymmdd` / `now_iso`
+- `EmptyDataError` / `UnsupportedFormatError`
+
 ## 1.0.0
 
 破壊的な全面刷新。

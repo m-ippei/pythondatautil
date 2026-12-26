@@ -2,19 +2,29 @@
 
 from __future__ import annotations
 
+import csv
 import ctypes
+import io
 import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from .exceptions import ClipboardUnavailableError
+from .parsers import parse_lines_to_list, parse_tsv_text_to_rows
 
 
 def _normalize_newlines(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _rows_to_tsv(rows: Iterable[Iterable[Any]]) -> str:
+    buffer = io.StringIO()
+    csv.writer(buffer, delimiter="\t", lineterminator="\n").writerows(rows)
+    return buffer.getvalue().removesuffix("\n")
 
 
 def _run_clipboard_command(
@@ -249,7 +259,7 @@ def _resolve_backend() -> _Backend:
     return _Backend("linux", _read_linux, _write_linux)
 
 
-def read_clipboard() -> str:
+def read_clipboard_text() -> str:
     """クリップボードのテキストを読み取る。
 
     改行コードは ``"\\n"`` に正規化して返す。
@@ -272,7 +282,7 @@ def read_clipboard() -> str:
     return _normalize_newlines(text)
 
 
-def write_clipboard(text: str) -> None:
+def write_clipboard_text(text: str) -> None:
     """テキストをクリップボードに書き込む。
 
     Args:
@@ -294,3 +304,47 @@ def write_clipboard(text: str) -> None:
         raise ClipboardUnavailableError(
             f"クリップボードへの書き込みに失敗しました ({backend.name}): {exc}"
         ) from exc
+
+
+def read_clipboard_lines() -> list[str]:
+    """クリップボードのテキストを1次元リストとして読み取る。
+
+    各行の前後の空白は除去し、空行は除く。
+
+    Returns:
+        行ごとの文字列からなるリスト。
+    """
+    return parse_lines_to_list(read_clipboard_text())
+
+
+def read_clipboard_rows() -> list[list[str]]:
+    """クリップボードのタブ区切りテキストを2次元リストとして読み取る。
+
+    Excelからコピーした表をそのまま2次元リストとして取得できる。
+
+    Returns:
+        行ごとのセル文字列からなる2次元リスト。
+    """
+    return parse_tsv_text_to_rows(read_clipboard_text())
+
+
+def write_clipboard_lines(lines: Iterable[Any]) -> None:
+    """リストを1列のテキストとしてクリップボードに書き込む。
+
+    Excelに貼り付けると1列として展開される。
+
+    Args:
+        lines: 書き込む要素の列。
+    """
+    write_clipboard_text(_rows_to_tsv([value] for value in lines))
+
+
+def write_clipboard_rows(rows: Iterable[Iterable[Any]]) -> None:
+    """2次元リストをタブ区切りテキストとしてクリップボードに書き込む。
+
+    Excelに貼り付けると表として展開される。
+
+    Args:
+        rows: 行ごとのセルからなる2次元データ。
+    """
+    write_clipboard_text(_rows_to_tsv(rows))

@@ -42,7 +42,7 @@ def test_table_util_single_column(tmp_path: Path) -> None:
 def test_table_util_cp932(tmp_path: Path) -> None:
     path = tmp_path / "table.csv"
     path.write_text("名前,年齢\n", encoding="cp932", newline="\n")
-    tu = TableUtil(path, read_encoding="cp932")
+    tu = TableUtil(path, encoding="cp932")
     assert tu.get_index("年齢") == 1
 
 

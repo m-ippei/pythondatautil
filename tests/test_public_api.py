@@ -2,43 +2,37 @@ import pythondatautil
 from pythondatautil import (
     ClipboardUnavailableError,
     DataFormatError,
-    EmptyDataError,
     PythondatautilError,
-    UnsupportedFormatError,
 )
 
 EXPECTED_PUBLIC_NAMES = [
     "ClipboardUnavailableError",
     "DataFormatError",
-    "EmptyDataError",
     "PythondatautilError",
     "TableUtil",
-    "UnsupportedFormatError",
-    "date_yyyymmdd",
-    "now_iso",
-    "read_auto",
-    "read_clipboard",
-    "read_csv",
-    "read_json",
-    "read_pickle",
-    "read_text",
-    "read_tsv",
-    "str_to_list",
-    "write_auto",
-    "write_clipboard",
+    "parse_lines_to_list",
+    "parse_tsv_text_to_rows",
+    "read_clipboard_lines",
+    "read_clipboard_rows",
+    "read_clipboard_text",
+    "read_csv_rows",
+    "read_json_value",
+    "read_tsv_rows",
+    "write_clipboard_lines",
+    "write_clipboard_rows",
+    "write_clipboard_text",
     "write_csv",
-    "write_dict",
+    "write_csv_lf",
     "write_json",
     "write_list",
-    "write_log",
-    "write_pickle",
-    "write_text",
+    "write_list_lf",
     "write_tsv",
+    "write_tsv_lf",
 ]
 
 
 def test_version() -> None:
-    assert pythondatautil.__version__ == "1.0.0"
+    assert pythondatautil.__version__ == "2.0.0"
 
 
 def test_public_names() -> None:
@@ -51,8 +45,5 @@ def test_public_names() -> None:
 def test_exception_hierarchy() -> None:
     assert issubclass(DataFormatError, PythondatautilError)
     assert issubclass(DataFormatError, ValueError)
-    assert issubclass(EmptyDataError, PythondatautilError)
-    assert issubclass(UnsupportedFormatError, PythondatautilError)
-    assert issubclass(UnsupportedFormatError, ValueError)
     assert issubclass(ClipboardUnavailableError, PythondatautilError)
     assert issubclass(ClipboardUnavailableError, RuntimeError)

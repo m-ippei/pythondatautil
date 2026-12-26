@@ -6,7 +6,7 @@ import csv
 from collections import Counter
 from pathlib import Path
 
-from ._types import StrPath
+from ._paths import require_path
 from .exceptions import DataFormatError
 
 
@@ -14,15 +14,15 @@ class TableUtil:
     """CSV/TSVファイルのヘッダー行からキーとインデックスの対応を管理する。
 
     Args:
-        filepath: 対象ファイルのパス。
-        read_encoding: 文字コード。
+        filepath: 対象ファイルのパス（pathlib.Path）。
+        encoding: 文字コード。
     """
 
-    def __init__(self, filepath: StrPath, read_encoding: str = "utf-8") -> None:
-        self.filepath = Path(filepath)
-        self.read_encoding = read_encoding
+    def __init__(self, filepath: Path, encoding: str = "utf-8") -> None:
+        self.filepath = require_path(filepath, "filepath")
+        self.encoding = encoding
 
-        with self.filepath.open(mode="r", encoding=read_encoding, newline="") as f:
+        with self.filepath.open(mode="r", encoding=encoding, newline="") as f:
             first_line = f.readline()
 
         has_comma = "," in first_line
@@ -53,12 +53,12 @@ class TableUtil:
         for row in self.header_list:
             print("\t".join(str(v) for v in row))
 
-    def write_header(self, filename: StrPath | None = None) -> Path:
+    def write_header(self, filename: Path | None = None) -> Path:
         """ヘッダーのインデックス情報をTSVファイルとして書き出す。
 
         Args:
-            filename: 出力先パス。省略時は読み込んだファイルと同じ場所に
-                ``<元ファイル名>_header.txt`` を作成する。
+            filename: 出力先パス（pathlib.Path）。省略時は読み込んだファイルと
+                同じ場所に ``<元ファイル名>_header.txt`` を作成する。
                 拡張子が無い場合は ``.txt`` を付与する。
 
         Returns:
@@ -67,7 +67,7 @@ class TableUtil:
         if filename is None:
             output = self.filepath.with_name(f"{self.filepath.stem}_header.txt")
         else:
-            output = Path(filename)
+            output = require_path(filename, "filename")
             if output.suffix == "":
                 output = output.with_suffix(".txt")
 

@@ -20,90 +20,111 @@ python -m pip uninstall pythondatautil
 
 ## 使い方
 
+### ファイル読み込み（`read_*`）
+
+ファイルパスは **`pathlib.Path` のみ**受け付けます。`str` を渡すと `TypeError` になります。
+
 ```python
-from pythondatautil import read_auto, write_auto
+from pathlib import Path
+from pythondatautil import read_csv_rows, read_json_value, read_tsv_rows
 
-# ファイルの自動読み込み
-"""tmp1.txt
-Hi!
-"""
-data = read_auto("tmp1.txt")
-print(data)  # ['Hi!']
-
-# データ型から形式を判断して自動書き込み
-out = write_auto([1, 2, 3])
-print(out)  # tmp2.txt
-"""tmp2.txt
-1
-2
-3
-"""
+rows = read_csv_rows(Path("data.csv"))  # list[list[str]]
+rows = read_tsv_rows(Path("data.tsv"))  # list[list[str]]
+value = read_json_value(Path("data.json"))  # dict / list / スカラー
 ```
-
-### 読み込み関数（`read_*`）
 
 | 関数 | 説明 |
 |---|---|
-| `read_text(path, encoding="utf-8")` | テキストファイル → `str` |
-| `read_csv(path, encoding="utf-8", delimiter=",")` | CSV → `list[list[str]]` |
-| `read_tsv(path, encoding="utf-8")` | TSV → `list[list[str]]` |
-| `read_json(path, encoding="utf-8")` | JSON → `dict` / `list` など |
-| `read_pickle(path)` | Pickle → Pythonオブジェクト |
-| `read_auto(path, encoding="utf-8")` | 拡張子・内容から自動判定 |
+| `read_csv_rows(path, encoding="utf-8")` | CSV → `list[list[str]]` |
+| `read_tsv_rows(path, encoding="utf-8")` | TSV → `list[list[str]]` |
+| `read_json_value(path, encoding="utf-8")` | JSON → Pythonオブジェクト |
 
-> `read_pickle` は信頼できないファイルを読み込むと任意コードが実行される危険があります。信頼できるファイルのみを扱ってください。
+> 単純なテキスト読み込みは `Path.read_text(encoding="utf-8")` をそのまま利用してください。
 
-`read_auto` は `.txt` / `.csv` / `.tsv` / `.json` / `.pickle` に対応します。
-`.txt` / `.csv` / `.tsv` は先頭行にタブがある場合 TSV、それ以外は CSV として読み込みます。
-全行が1列以下の場合は1次元リストに変換します。
+### ファイル書き込み（`write_*`）
 
-### 書き込み関数（`write_*`）
+書き込み先 `path` は `pathlib.Path` を指定します。省略（`None`）すると、カレントディレクトリの `tmp<数字>` を確認して次の連番ファイルに書き出します。
 
-すべて書き出したファイルの `Path` を返します（`write_auto` で空データをスキップした場合は `None`）。
+```python
+from pathlib import Path
+from pythondatautil import write_csv, write_csv_lf, write_list, write_json
+
+write_list(["a", "b"], Path("list.txt"))
+write_csv([["a", "b"], [1, 2]], Path("data.csv"))  # CRLF（Excel向け）
+write_csv_lf([["a", "b"], [1, 2]], Path("data.csv"))  # LF
+write_json({"key": "値"}, Path("data.json"))
+
+write_list(["a", "b"])  # tmp1.txt に書き出し
+```
 
 | 関数 | 説明 |
 |---|---|
-| `write_text(text, path=None, *, encoding="utf-8", newline=None)` | テキスト書き込み |
-| `write_log(content, path=None, *, encoding="utf-8")` | ログ追記＋改行 |
-| `write_list(items, path=None, *, encoding="utf-8", newline=None)` | 改行区切りリスト |
-| `write_csv(rows, path=None, *, encoding="utf-8", lineterminator="\n")` | CSV書き込み |
-| `write_tsv(rows, path=None, *, encoding="utf-8", lineterminator="\n")` | TSV書き込み |
-| `write_dict(dic, path=None, *, encoding="utf-8")` | 辞書を整形してテキスト書き込み |
-| `write_json(data, path=None, *, encoding="utf-8", indent=2, ensure_ascii=False)` | JSON書き込み |
-| `write_pickle(data, path=None)` | Pickle書き込み |
-| `write_auto(data, path=None, *, allow_empty=False, encoding="utf-8")` | データ型から自動判定 |
+| `write_list(items, path=None, *, encoding="utf-8")` | 改行区切りリスト（OS改行） |
+| `write_list_lf(items, path=None, *, encoding="utf-8")` | 改行区切りリスト（LF固定） |
+| `write_csv(rows, path=None, *, encoding="utf-8")` | CSV（CRLF固定） |
+| `write_csv_lf(rows, path=None, *, encoding="utf-8")` | CSV（LF固定） |
+| `write_tsv(rows, path=None, *, encoding="utf-8")` | TSV（CRLF固定） |
+| `write_tsv_lf(rows, path=None, *, encoding="utf-8")` | TSV（LF固定） |
+| `write_json(data, path=None, *, encoding="utf-8")` | JSON（indent=2, ensure_ascii=False） |
 
-- `path` を省略（または空文字）すると、カレントディレクトリの `tmp<数字>` を確認して次の連番ファイル名に書き出します。
-- `path` に拡張子が無い場合は、関数に応じた拡張子を付与します。
-- `write_log` で `path=""` を指定した場合は `YYYYMMDD.txt` に追記します。
-- 改行を LF 固定にしたい場合は `write_text(..., newline="\n")` / `write_list(..., newline="\n")` を指定します（CSV/TSV はデフォルトで LF）。
+- 拡張子が無い場合は関数に応じた拡張子を付与します。
+- Excel用に CP932 で書き出す場合は `encoding="cp932"` を指定します。
+- 書き込み関数の戻り値は `None` です。
+- 文字列・タブ区切りテキストは `Path.write_text` や標準ライブラリでも扱えます。
 
-`write_auto` の判定：
-
-- `str` → `write_text`
-- 1次元の `list` / `tuple` / `set` → `write_list`（`set` はソート）
-- 2次元の `list` → `write_tsv`
-- `dict` → `write_json`
-- 空データは `allow_empty=True` で `None` を返しスキップ、それ以外は `EmptyDataError`
-
-### その他の関数
+### テキストとリストの変換
 
 ```python
-from pythondatautil import date_yyyymmdd, now_iso, str_to_list
+from pythondatautil import parse_lines_to_list, parse_tsv_text_to_rows
 
-date_yyyymmdd()  # "20261226"
-now_iso()  # "2026-12-26T00:00:00.000+09:00"
-str_to_list("a,b\n1,2")  # [["a", "b"], ["1", "2"]]
+parse_lines_to_list("a\nb\n\nc")  # ["a", "b", "c"]
+parse_tsv_text_to_rows("a\tb\n1\t2")  # [["a", "b"], ["1", "2"]]
+parse_tsv_text_to_rows('"a\nb"\tc')  # [["a\nb", "c"]]（セル内改行対応）
 ```
+
+| 関数 | 説明 |
+|---|---|
+| `parse_lines_to_list(text)` | 改行区切り文字列 → 空行を除いた `list[str]` |
+| `parse_tsv_text_to_rows(text)` | タブ区切りテキスト → `list[list[str]]` |
 
 ### クリップボード（標準ライブラリのみ）
 
 ```python
-from pythondatautil import read_clipboard, write_clipboard
+from pathlib import Path
+from pythondatautil import (
+    read_clipboard_lines,
+    read_clipboard_rows,
+    read_clipboard_text,
+    write_clipboard_lines,
+    write_clipboard_rows,
+    write_clipboard_text,
+    write_list_lf,
+)
 
-write_clipboard("Hello")
-print(read_clipboard())  # Hello
+# クリップボードから読んでファイルに保存
+lines = read_clipboard_lines()
+write_list_lf(lines, Path("clipboard.txt"))
+
+# Excelの表をクリップボードから2次元リストに取得
+rows = read_clipboard_rows()
+
+# リストを1列として、2次元リストを表としてExcelに貼り付け可能な形で保持
+write_clipboard_lines(["a", "b", "c"])
+write_clipboard_rows([["a", "b"], ["1", "2"]])
+
+# テキストそのもの
+text = read_clipboard_text()
+write_clipboard_text("Hello")
 ```
+
+| 関数 | 説明 |
+|---|---|
+| `read_clipboard_text()` | クリップボード → `str`（改行は `\n` に正規化） |
+| `write_clipboard_text(text)` | 文字列 → クリップボード |
+| `read_clipboard_lines()` | クリップボード → 1次元リスト（空行除去・前後空白除去） |
+| `write_clipboard_lines(lines)` | 1次元リスト → クリップボード（Excelで1列として貼り付け可能） |
+| `read_clipboard_rows()` | クリップボード → 2次元リスト（タブ区切り） |
+| `write_clipboard_rows(rows)` | 2次元リスト → クリップボード（Excelで表として貼り付け可能） |
 
 外部ライブラリは不要です。OSごとに以下を利用します。
 
@@ -112,14 +133,11 @@ print(read_clipboard())  # Hello
 - Linux: `wl-copy` / `wl-paste`（Wayland）、`xclip` / `xsel`（X11）、フォールバックとして `tkinter`
 
 利用できない環境では `ClipboardUnavailableError` が発生します。
-改行コードは読み取り時に `\n` へ正規化されます。
 
 ### 例外
 
 - `PythondatautilError`: 基底クラス
 - `DataFormatError`: 入力形式の不整合（`ValueError` を継承）
-- `EmptyDataError`: 空データの書き出し（`ValueError` を継承）
-- `UnsupportedFormatError`: 未対応の形式（`ValueError` を継承）
 - `ClipboardUnavailableError`: クリップボード利用不可（`RuntimeError` を継承）
 
 ## TableUtil
@@ -127,9 +145,10 @@ print(read_clipboard())  # Hello
 テーブル形式の CSV/TSV ファイルで、ヘッダー名からインデックスを取得するユーティリティ。
 
 ```python
+from pathlib import Path
 from pythondatautil import TableUtil
 
-tu = TableUtil("table.csv")
+tu = TableUtil(Path("table.csv"))
 tu.show_header()
 # 0	order
 # 1	fruit
@@ -139,31 +158,27 @@ tu.get_index("fruit")  # 1
 tu.write_header()  # table_header.txt を書き出す
 ```
 
-- `TableUtil(filepath, read_encoding="utf-8")`
+- `TableUtil(filepath: Path, encoding="utf-8")`
 - `show_header()`: ヘッダーのインデックスを表示
-- `write_header(filename=None)`: ヘッダー情報を TSV で書き出す。省略時は元ファイルと同じ場所に `<元ファイル名>_header.txt`
+- `write_header(filename: Path | None = None)`: ヘッダー情報を TSV で書き出す。省略時は元ファイルと同じ場所に `<元ファイル名>_header.txt`
 - `get_index(key)`: キー名からインデックスを取得。存在しない・重複キーの場合は `KeyError`
 
-## 旧バージョン（0.0.x）からの移行
+## 旧バージョン（1.x）からの移行
 
-`du` シングルトンは廃止しました。関数を直接 import してください。
-
-| 旧 | 新 |
+| 旧（1.x） | 新（2.0） |
 |---|---|
-| `du.r_txt` | `read_text` |
-| `du.r_csv` / `du.r_tsv` / `du.r_json` / `du.r_pickle` / `du.r_auto` | `read_csv` / `read_tsv` / `read_json` / `read_pickle` / `read_auto` |
-| `du.w_txt` | `write_text` |
-| `du.w_log` | `write_log` |
-| `du.w_list` | `write_list`（`w_list_lf` は `newline="\n"`） |
-| `du.w_csv` | `write_csv`（`w_csv_lf` は `lineterminator="\n"`、デフォルト） |
-| `du.w_tsv` | `write_tsv`（同上） |
-| `du.w_dict` | `write_dict` |
-| `du.w_json` | `write_json` |
-| `du.w_pickle` | `write_pickle` |
-| `du.w_auto` | `write_auto`（`isNullable` → `allow_empty`） |
-| `du.str_to_list` | `str_to_list`（`isSideTrim` → `strip`） |
-| `du.yyyymmdd` / `du.now` | `date_yyyymmdd()` / `now_iso()` |
-| `TableUtil.wirte_header` / `getIndex` | `write_header` / `get_index` |
+| `read_text` | `Path.read_text` を使用 |
+| `write_text` | `Path.write_text` を使用 |
+| `read_csv` / `read_tsv` | `read_csv_rows` / `read_tsv_rows` |
+| `read_json` | `read_json_value` |
+| `read_pickle` / `write_pickle` | 削除（標準ライブラリを使用） |
+| `read_auto` / `write_auto` | 削除（明示的な関数を使用） |
+| `write_dict` / `write_log` | 削除 |
+| `date_yyyymmdd` / `now_iso` | 削除（`datetime` を使用） |
+| `str_to_list` | `parse_lines_to_list` + `parse_tsv_text_to_rows` |
+| `read_clipboard` / `write_clipboard` | `read_clipboard_text` / `write_clipboard_text` |
+| `write_list` / `write_csv` / `write_tsv` の改行引数 | `_lf` 関数とデフォルト改行に分離 |
+| `str` のパス指定 | `pathlib.Path` 必須（書き込みは `None` でtmp自動作成可） |
 
 ## 開発
 
