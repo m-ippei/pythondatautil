@@ -2,10 +2,6 @@
 
 ## Unreleased
 
-- Windowsのクリップボード処理を `ctypes` から `tkinter` に変更
-- MkDocs（Material + mkdocstrings）とGitHub Pages用の手動デプロイワークフローを追加
-- READMEにドキュメントサイトへのリンクを追加
-
 ## 2.0.0
 
 破壊的なAPI刷新。
@@ -28,6 +24,9 @@
 - クリップボードのリスト・表対応を追加
   - `read_clipboard_lines` / `read_clipboard_rows`
   - `write_clipboard_lines` / `write_clipboard_rows`
+- Windowsのクリップボード処理を `ctypes` から `tkinter` に変更
+- MkDocs（Material + mkdocstrings）とGitHub Pages用の手動デプロイワークフローを追加
+- READMEにドキュメントサイトへのリンクを追加
 
 ### 削除
 
