@@ -1,5 +1,7 @@
 # pythondatautil
 
+[ドキュメント](https://m-ippei.github.io/pythondatautil/)
+
 Pythonのファイル処理を簡単にするためのライブラリ
 
 ## インストール
@@ -128,7 +130,7 @@ write_clipboard_text("Hello")
 
 外部ライブラリは不要です。OSごとに以下を利用します。
 
-- Windows: `ctypes`（Win32 API）
+- Windows: `tkinter`
 - macOS: `/usr/bin/pbcopy` / `/usr/bin/pbpaste`
 - Linux: `wl-copy` / `wl-paste`（Wayland）、`xclip` / `xsel`（X11）、フォールバックとして `tkinter`
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Windowsのクリップボード処理を `ctypes` から `tkinter` に変更
+- MkDocs（Material + mkdocstrings）とGitHub Pages用の手動デプロイワークフローを追加
+- READMEにドキュメントサイトへのリンクを追加
+
 ## 2.0.0
 
 破壊的なAPI刷新。

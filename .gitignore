@@ -140,6 +140,9 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# MkDocs
+site/
 .dmypy.json
 dmypy.json
 

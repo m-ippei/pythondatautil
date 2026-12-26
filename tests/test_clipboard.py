@@ -152,6 +152,16 @@ def test_clipboard_unavailable_propagated(
         read_clipboard_text()
 
 
+def test_windows_backend_uses_tkinter(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[str] = []
+    monkeypatch.setattr(clipboard_module, "_read_tkinter", lambda: "tk-text")
+    monkeypatch.setattr(clipboard_module, "_write_tkinter", captured.append)
+
+    assert clipboard_module._read_windows() == "tk-text"
+    clipboard_module._write_windows("a\nb")
+    assert captured == ["a\r\nb"]
+
+
 @pytest.mark.parametrize(
     ("platform", "expected_name"),
     [("win32", "windows"), ("darwin", "macos"), ("linux", "linux")],

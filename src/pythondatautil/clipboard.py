@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import ctypes
 import io
 import os
 import shutil
@@ -53,102 +52,16 @@ def _run_clipboard_command(
 
 
 def _read_windows() -> str:
-    from ctypes import wintypes
-
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    cf_unicodetext = 13
-
-    user32.OpenClipboard.argtypes = [wintypes.HWND]
-    user32.OpenClipboard.restype = wintypes.BOOL
-    user32.GetClipboardData.argtypes = [wintypes.UINT]
-    user32.GetClipboardData.restype = wintypes.HANDLE
-    user32.CloseClipboard.argtypes = []
-    user32.CloseClipboard.restype = wintypes.BOOL
-    kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
-    kernel32.GlobalLock.restype = ctypes.c_void_p
-    kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
-    kernel32.GlobalUnlock.restype = wintypes.BOOL
-
-    if not user32.OpenClipboard(None):
-        raise ClipboardUnavailableError(
-            f"クリップボードを開けませんでした (error={ctypes.get_last_error()})"
-        )
-    try:
-        handle = user32.GetClipboardData(cf_unicodetext)
-        if not handle:
-            return ""
-        pointer = kernel32.GlobalLock(handle)
-        if not pointer:
-            raise ClipboardUnavailableError(
-                f"クリップボードのメモリをロックできませんでした (error={ctypes.get_last_error()})"
-            )
-        try:
-            return ctypes.wstring_at(pointer)
-        finally:
-            kernel32.GlobalUnlock(handle)
-    finally:
-        user32.CloseClipboard()
+    """Windowsでは標準ライブラリのtkinterでクリップボードを読み取る。"""
+    return _read_tkinter()
 
 
 def _write_windows(text: str) -> None:
-    from ctypes import wintypes
+    """Windowsでは標準ライブラリのtkinterでクリップボードへ書き込む。
 
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    cf_unicodetext = 13
-    gmem_moveable = 0x0002
-
-    user32.OpenClipboard.argtypes = [wintypes.HWND]
-    user32.OpenClipboard.restype = wintypes.BOOL
-    user32.EmptyClipboard.argtypes = []
-    user32.EmptyClipboard.restype = wintypes.BOOL
-    user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
-    user32.SetClipboardData.restype = wintypes.HANDLE
-    user32.CloseClipboard.argtypes = []
-    user32.CloseClipboard.restype = wintypes.BOOL
-    kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
-    kernel32.GlobalAlloc.restype = wintypes.HANDLE
-    kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
-    kernel32.GlobalLock.restype = ctypes.c_void_p
-    kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
-    kernel32.GlobalUnlock.restype = wintypes.BOOL
-    kernel32.GlobalFree.argtypes = [wintypes.HANDLE]
-    kernel32.GlobalFree.restype = wintypes.HANDLE
-
-    windows_text = _normalize_newlines(text).replace("\n", "\r\n")
-    buffer = ctypes.create_unicode_buffer(windows_text)
-    size = ctypes.sizeof(buffer)
-
-    if not user32.OpenClipboard(None):
-        raise ClipboardUnavailableError(
-            f"クリップボードを開けませんでした (error={ctypes.get_last_error()})"
-        )
-    try:
-        user32.EmptyClipboard()
-        handle = kernel32.GlobalAlloc(gmem_moveable, size)
-        if not handle:
-            raise ClipboardUnavailableError(
-                f"クリップボード用メモリを確保できませんでした (error={ctypes.get_last_error()})"
-            )
-        pointer = kernel32.GlobalLock(handle)
-        if not pointer:
-            kernel32.GlobalFree(handle)
-            raise ClipboardUnavailableError(
-                f"クリップボード用メモリをロックできませんでした (error={ctypes.get_last_error()})"
-            )
-        try:
-            ctypes.memmove(pointer, ctypes.addressof(buffer), size)
-        finally:
-            kernel32.GlobalUnlock(handle)
-
-        if not user32.SetClipboardData(cf_unicodetext, handle):
-            kernel32.GlobalFree(handle)
-            raise ClipboardUnavailableError(
-                f"クリップボードに書き込めませんでした (error={ctypes.get_last_error()})"
-            )
-    finally:
-        user32.CloseClipboard()
+    Windowsのクリップボードでは改行をCRLFとするのが標準的なため変換する。
+    """
+    _write_tkinter(_normalize_newlines(text).replace("\n", "\r\n"))
 
 
 def _read_macos() -> str:
@@ -176,12 +89,12 @@ def _read_tkinter() -> str:
 
     try:
         root.withdraw()
+        root.update()
         try:
             return str(root.clipboard_get())
-        except tk.TclError as exc:
-            raise ClipboardUnavailableError(
-                "クリップボードからテキストを取得できませんでした。"
-            ) from exc
+        except tk.TclError:
+            # クリップボードが空、またはテキスト以外のデータのみの場合
+            return ""
     finally:
         root.destroy()
 
@@ -204,6 +117,7 @@ def _write_tkinter(text: str) -> None:
     try:
         root.withdraw()
         try:
+            root.update()
             root.clipboard_clear()
             root.clipboard_append(text)
             root.update()

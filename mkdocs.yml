@@ -1,0 +1,42 @@
+site_name: pythondatautil
+site_url: https://m-ippei.github.io/pythondatautil/
+site_description: Pythonのファイル処理を簡単にするためのライブラリ
+repo_url: https://github.com/m-ippei/pythondatautil
+repo_name: m-ippei/pythondatautil
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: ja
+  features:
+    - content.code.copy
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+
+plugins:
+  - search:
+      lang: ja
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            filters: ["!^_"]
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: ["."]
+  - admonition
+
+nav:
+  - Home: index.md
+  - API: api.md
