@@ -1,46 +1,38 @@
 # pythondatautil
+
 Pythonのファイル処理を簡単にするためのライブラリ
 
-#### インストール
+## インストール
 
 ```console
 python -m pip install pythondatautil
 ```
 
-#### アップデート
+アップデート / アンインストール
 
 ```console
 python -m pip install pythondatautil -U
-```
-
-#### アンインストール
-
-```console
 python -m pip uninstall pythondatautil
 ```
 
-## 簡易リファレンス DataUtil(du)
+- 対応 Python: 3.11 以上
+- デフォルトの文字コード: UTF-8
 
-### 概要
+## 使い方
 
-ファイルとPythonのデータ型を双方に使いやすく変換
+```python
+from pythondatautil import read_auto, write_auto
 
-### 使い方
-```Python
-from pythondatautil import du
-
-# テキストファイルの自動読み込み
+# ファイルの自動読み込み
 """tmp1.txt
 Hi!
 """
+data = read_auto("tmp1.txt")
+print(data)  # ['Hi!']
 
-# tmp1.txtというファイルを読み込む(パスを指定する)
-data = du.r_auto("tmp1.txt")
-print(data) # Hi!
-
-# データの自動書き込み
-du.w_auto([1,2,3]) 
-
+# データ型から形式を判断して自動書き込み
+out = write_auto([1, 2, 3])
+print(out)  # tmp2.txt
 """tmp2.txt
 1
 2
@@ -48,107 +40,152 @@ du.w_auto([1,2,3])
 """
 ```
 
-### メモ
-r_auto,w_auto の自動読み込みおよび自動書き込みの対象は⭐️マーク その他は直接指定が必要  
-[その他APIリファレンス詳細(ソースコードから自動生成)]( https://m-ippei.github.io/pythondatautil/pythondatautil.html)
+### 読み込み関数（`read_*`）
 
-#### r:Read系
-* r_auto(path_string) 拡張子または中身から自動変換読み込み
-* r_txt(path_string) テキストファイル→文字列型
-* r_csv(path_string) CSVファイル→リスト型 ⭐️
-* r_tsv(path_string) TSVファイル→リスト型 ⭐️
-* r_json(path_string) JSONファイル→辞書型またはリスト型 ⭐️
-* r_pickle(path_string) pickleファイル→辞書型またはリスト型 ⭐️
+| 関数 | 説明 |
+|---|---|
+| `read_text(path, encoding="utf-8")` | テキストファイル → `str` |
+| `read_csv(path, encoding="utf-8", delimiter=",")` | CSV → `list[list[str]]` |
+| `read_tsv(path, encoding="utf-8")` | TSV → `list[list[str]]` |
+| `read_json(path, encoding="utf-8")` | JSON → `dict` / `list` など |
+| `read_pickle(path)` | Pickle → Pythonオブジェクト |
+| `read_auto(path, encoding="utf-8")` | 拡張子・内容から自動判定 |
 
-#### w:Write系
-* w_auto(any_data) ファイルの中身から判断して自動でファイル書き出し setオブジェクトは、ソートしてリストで書き出す。
-* w_txt(some_string) テキスト書き込み ⭐️文字列のみの場合
-* w_log(string or list ...) ログテキスト書き込み　追記+改行
-* w_list(list) リスト書き込み 改行区切り ⭐️w_autoは1次元リストの場合
-* w_list_lf(list) w_listの改行コードがLFバージョン
-* w_csv(list) 2次元リスト書き込み　通常CSV書き込み 拡張子は.txt
-* w_csv_lf(list) w_csvの改行コードがLFバージョン
-* w_tsv(list) w_csvのtsvバージョン ⭐️w_autoは2次元リストの場合
-* w_tsv(list) w_tsvの改行コードがLFバージョン
-* w_dict(dict) 辞書型を整形してテキストファイルで書き出す(pprintによるファイル書き出し) 
-* w_json(dict or list) 辞書型またはリスト型をJSONファイルで書き出す ⭐️w_autoは辞書型の場合
-* w_pickle(dict or list) 辞書型またはリスト型をPickleファイルで書き出す
+> `read_pickle` は信頼できないファイルを読み込むと任意コードが実行される危険があります。信頼できるファイルのみを扱ってください。
 
-### その他
+`read_auto` は `.txt` / `.csv` / `.tsv` / `.json` / `.pickle` に対応します。
+`.txt` / `.csv` / `.tsv` は先頭行にタブがある場合 TSV、それ以外は CSV として読み込みます。
+全行が1列以下の場合は1次元リストに変換します。
 
-* str_to_list(some_string) 改行の区切りの文字列を直接引数から受け取ってリストにして返す　空白行は除去する
-* yyyymmdd <年4桁 月2桁 日2桁>となる形式の現在の日付文字列を返す 例:2024年1月1日の場合→20240101
-    * プロパティのため du.yyyymmdd で取得可
-* now 現在時刻を返す。例 2024-01-01T00:00:00.000+09:00
-    * RFC3339とISO8601に準拠
-    * OSのタイムゾーン付き
-    * ミリセカンド部分まで
-    * プロパティのため du.now で取得可
+### 書き込み関数（`write_*`）
 
-### ファイル書き込み時のfilename省略
-* 同じ階層からtmp<数字>のファイル名を見つけ出し、<maxの数字>+1の連番で作成。
-* w_logの場合でfilenameを省略した場合は、yyyymmdd.txtでファイルを作成
+すべて書き出したファイルの `Path` を返します（`write_auto` で空データをスキップした場合は `None`）。
 
-## 簡易リファレンス TableUtil
+| 関数 | 説明 |
+|---|---|
+| `write_text(text, path=None, *, encoding="utf-8", newline=None)` | テキスト書き込み |
+| `write_log(content, path=None, *, encoding="utf-8")` | ログ追記＋改行 |
+| `write_list(items, path=None, *, encoding="utf-8", newline=None)` | 改行区切りリスト |
+| `write_csv(rows, path=None, *, encoding="utf-8", lineterminator="\n")` | CSV書き込み |
+| `write_tsv(rows, path=None, *, encoding="utf-8", lineterminator="\n")` | TSV書き込み |
+| `write_dict(dic, path=None, *, encoding="utf-8")` | 辞書を整形してテキスト書き込み |
+| `write_json(data, path=None, *, encoding="utf-8", indent=2, ensure_ascii=False)` | JSON書き込み |
+| `write_pickle(data, path=None)` | Pickle書き込み |
+| `write_auto(data, path=None, *, allow_empty=False, encoding="utf-8")` | データ型から自動判定 |
 
-### 概要
-テーブル形式のCSV(TSV)ファイルにおいて、インデックス指定を簡易化するライブラリ
+- `path` を省略（または空文字）すると、カレントディレクトリの `tmp<数字>` を確認して次の連番ファイル名に書き出します。
+- `path` に拡張子が無い場合は、関数に応じた拡張子を付与します。
+- `write_log` で `path=""` を指定した場合は `YYYYMMDD.txt` に追記します。
+- 改行を LF 固定にしたい場合は `write_text(..., newline="\n")` / `write_list(..., newline="\n")` を指定します（CSV/TSV はデフォルトで LF）。
 
-### 使い方
-```Python
-from pythondatautil import TableUtil
+`write_auto` の判定：
 
-# tsvも可能 拡張子はtxtでも問題なし
-tu = TableUtil(r"table.csv")
+- `str` → `write_text`
+- 1次元の `list` / `tuple` / `set` → `write_list`（`set` はソート）
+- 2次元の `list` → `write_tsv`
+- `dict` → `write_json`
+- 空データは `allow_empty=True` で `None` を返しスキップ、それ以外は `EmptyDataError`
 
-"""table.csv
-order,fruit,price
-1,grape,500
-2,lemon,300
-"""
+### その他の関数
 
-# ヘッダー行のインデックスを表示 write_headerで書き出しする
-tu.show_header()
-"""
-0	order
-1	fruit
-2	price
-"""
+```python
+from pythondatautil import date_yyyymmdd, now_iso, str_to_list
 
-# キー名からインデックス番号を取得
-print(tu.getIndex("fruit"))
-"""
-1
-"""
+date_yyyymmdd()  # "20261226"
+now_iso()  # "2026-12-26T00:00:00.000+09:00"
+str_to_list("a,b\n1,2")  # [["a", "b"], ["1", "2"]]
 ```
 
-## その他
+### クリップボード（標準ライブラリのみ）
+
+```python
+from pythondatautil import read_clipboard, write_clipboard
+
+write_clipboard("Hello")
+print(read_clipboard())  # Hello
+```
+
+外部ライブラリは不要です。OSごとに以下を利用します。
+
+- Windows: `ctypes`（Win32 API）
+- macOS: `/usr/bin/pbcopy` / `/usr/bin/pbpaste`
+- Linux: `wl-copy` / `wl-paste`（Wayland）、`xclip` / `xsel`（X11）、フォールバックとして `tkinter`
+
+利用できない環境では `ClipboardUnavailableError` が発生します。
+改行コードは読み取り時に `\n` へ正規化されます。
+
+### 例外
+
+- `PythondatautilError`: 基底クラス
+- `DataFormatError`: 入力形式の不整合（`ValueError` を継承）
+- `EmptyDataError`: 空データの書き出し（`ValueError` を継承）
+- `UnsupportedFormatError`: 未対応の形式（`ValueError` を継承）
+- `ClipboardUnavailableError`: クリップボード利用不可（`RuntimeError` を継承）
+
+## TableUtil
+
+テーブル形式の CSV/TSV ファイルで、ヘッダー名からインデックスを取得するユーティリティ。
+
+```python
+from pythondatautil import TableUtil
+
+tu = TableUtil("table.csv")
+tu.show_header()
+# 0	order
+# 1	fruit
+# 2	price
+
+tu.get_index("fruit")  # 1
+tu.write_header()  # table_header.txt を書き出す
+```
+
+- `TableUtil(filepath, read_encoding="utf-8")`
+- `show_header()`: ヘッダーのインデックスを表示
+- `write_header(filename=None)`: ヘッダー情報を TSV で書き出す。省略時は元ファイルと同じ場所に `<元ファイル名>_header.txt`
+- `get_index(key)`: キー名からインデックスを取得。存在しない・重複キーの場合は `KeyError`
+
+## 旧バージョン（0.0.x）からの移行
+
+`du` シングルトンは廃止しました。関数を直接 import してください。
+
+| 旧 | 新 |
+|---|---|
+| `du.r_txt` | `read_text` |
+| `du.r_csv` / `du.r_tsv` / `du.r_json` / `du.r_pickle` / `du.r_auto` | `read_csv` / `read_tsv` / `read_json` / `read_pickle` / `read_auto` |
+| `du.w_txt` | `write_text` |
+| `du.w_log` | `write_log` |
+| `du.w_list` | `write_list`（`w_list_lf` は `newline="\n"`） |
+| `du.w_csv` | `write_csv`（`w_csv_lf` は `lineterminator="\n"`、デフォルト） |
+| `du.w_tsv` | `write_tsv`（同上） |
+| `du.w_dict` | `write_dict` |
+| `du.w_json` | `write_json` |
+| `du.w_pickle` | `write_pickle` |
+| `du.w_auto` | `write_auto`（`isNullable` → `allow_empty`） |
+| `du.str_to_list` | `str_to_list`（`isSideTrim` → `strip`） |
+| `du.yyyymmdd` / `du.now` | `date_yyyymmdd()` / `now_iso()` |
+| `TableUtil.wirte_header` / `getIndex` | `write_header` / `get_index` |
+
+## 開発
+
+```console
+python -m pip install -e ".[dev]"
+
+ruff check .
+ruff format --check .
+pyright
+pytest --cov=pythondatautil --cov-report=term-missing
+```
 
 ビルド
+
 ```console
 python -m build
 ```
 
-Wheelインストール
-```console
-python -m pip install <wheel>
-```
+## シェルコマンド一覧（GitHubからインストールする場合）
 
-## シェルコマンド一覧(GitHubからパッケージインストール等をする場合)
-#### インストール
 ```console
 python -m pip install git+https://github.com/m-ippei/pythondatautil.git
-```
-#### アップデート
-```console
 python -m pip install git+https://github.com/m-ippei/pythondatautil.git -U
-```
-#### アンインストール
-```console
 python -m pip uninstall pythondatautil
 ```
-
-## 備考
-デフォルトで取り扱う文字コードはUTF-8
-
-
