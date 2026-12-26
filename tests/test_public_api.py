@@ -5,6 +5,7 @@ from pythondatautil import (
     PythondatautilError,
 )
 
+# 公開 API として __all__ に含まれるべき名前の一覧
 EXPECTED_PUBLIC_NAMES = [
     "ClipboardUnavailableError",
     "DataFormatError",
@@ -31,10 +32,12 @@ EXPECTED_PUBLIC_NAMES = [
 ]
 
 
+# パッケージのバージョンが期待どおりであることを確認する
 def test_version() -> None:
     assert pythondatautil.__version__ == "2.0.0"
 
 
+# すべての公開名前が実際に import でき、__all__ がソート済みであることを確認する
 def test_public_names() -> None:
     for name in EXPECTED_PUBLIC_NAMES:
         assert name in pythondatautil.__all__
@@ -42,6 +45,7 @@ def test_public_names() -> None:
     assert pythondatautil.__all__ == sorted(pythondatautil.__all__)
 
 
+# 例外クラスの継承関係（共通基底クラスと標準例外との関係）を確認する
 def test_exception_hierarchy() -> None:
     assert issubclass(DataFormatError, PythondatautilError)
     assert issubclass(DataFormatError, ValueError)

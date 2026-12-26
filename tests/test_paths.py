@@ -17,6 +17,7 @@ from pythondatautil import (
 )
 
 
+# 読み込み系関数が文字列パスではなく pathlib.Path のみを受け付けることを確認する
 def test_readers_require_path(tmp_path: Path) -> None:
     path = tmp_path / "sample.csv"
     path.write_text("a,b\n", encoding="utf-8", newline="\n")
@@ -25,6 +26,7 @@ def test_readers_require_path(tmp_path: Path) -> None:
             func(str(path))  # type: ignore[arg-type]
 
 
+# 書き込み系関数が文字列パスを TypeError で拒否することを確認する
 def test_writers_require_path(tmp_path: Path) -> None:
     path = tmp_path / "out.txt"
     for func in (
@@ -40,6 +42,7 @@ def test_writers_require_path(tmp_path: Path) -> None:
             func(["x"], str(path))  # type: ignore[arg-type]
 
 
+# TableUtil のコンストラクタが文字列パスを拒否することを確認する
 def test_table_util_requires_path(tmp_path: Path) -> None:
     path = tmp_path / "table.csv"
     path.write_text("a,b\n", encoding="utf-8", newline="\n")
@@ -47,6 +50,7 @@ def test_table_util_requires_path(tmp_path: Path) -> None:
         TableUtil(str(path))  # type: ignore[arg-type]
 
 
+# TableUtil.write_header の出力先にも pathlib.Path が必要であることを確認する
 def test_table_write_header_requires_path(tmp_path: Path) -> None:
     path = tmp_path / "table.csv"
     path.write_text("a,b\n", encoding="utf-8", newline="\n")
